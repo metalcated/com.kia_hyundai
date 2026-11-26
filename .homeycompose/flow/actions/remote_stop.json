@@ -1,0 +1,12 @@
+{
+  "platforms": ["local", "cloud"],
+  "title": { "en": "Stop remote start" },
+  "hint": { "en": "Cancels an active remote start session on a compatible U.S. Kia." },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=car"
+    }
+  ]
+}

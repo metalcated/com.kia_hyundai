@@ -45,6 +45,12 @@ module.exports = class MyApp extends Homey.App {
     const acOn = this.homey.flow.getActionCard('ac_on');
     acOn.registerRunListener((args) => args.device.acOnOff(true, 'flow', args));
 
+    const remoteStart = this.homey.flow.getActionCard('remote_start');
+    remoteStart.registerRunListener((args) => args.device.setRemoteStart(true, 'flow'));
+
+    const remoteStop = this.homey.flow.getActionCard('remote_stop');
+    remoteStop.registerRunListener((args) => args.device.setRemoteStart(false, 'flow'));
+
     const defrostOff = this.homey.flow.getActionCard('defrost_off');
     defrostOff.registerRunListener((args) => args.device.defrostOnOff(false, 'flow'));
 

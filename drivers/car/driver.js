@@ -132,6 +132,17 @@ module.exports = class MyDriver extends Homey.Driver {
     return correctCaps.filter((cap) => !this.capabilitiesToCheck.includes(cap) || !this.isUnsupportedValue(status[cap]));
   }
 
+  isKiaUSA(region) {
+    return region === 'US' && this.homey.manifest.id === 'com.kia';
+  }
+
+  getVehicleCapabilities(engine, region, status) {
+    const capabilities = this.filterSupportedCapabilities(this.capabilitiesMap[engine], status);
+    if (!capabilities || !this.isKiaUSA(region)) return capabilities;
+    // Append so the migration leaves existing capability values and Flow links in place.
+    return [...capabilities, 'remote_start', 'remote_stop', 'measure_next_service_mileage', 'measure_active_dtc'];
+  }
+
   // The "this car doesn't report it" test, shared with Device#recordSeenCaps()
   // so the evidence a capability is *kept* on is gathered by exactly the same
   // rule that would drop it.
@@ -355,7 +366,7 @@ module.exports = class MyDriver extends Homey.Driver {
               id: vehicleConfig.vin,
             },
             settings: this.buildDeviceSettings(settings, vehicleConfig, engine),
-            capabilities: this.filterSupportedCapabilities(this.capabilitiesMap[engine], checkable),
+            capabilities: this.getVehicleCapabilities(engine, settings.region, checkable),
             // Seeded for the same reason onRepair() writes it below: without it
             // a freshly paired device has an empty store, Device#migrate() reads
             // that as "no evidence either way", re-derives the UNFILTERED engine

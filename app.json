@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.kia",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [
@@ -2895,6 +2895,46 @@
           }
         ],
         "id": "force_refresh"
+      },
+      {
+        "platforms": [
+          "local",
+          "cloud"
+        ],
+        "title": {
+          "en": "Remote start"
+        },
+        "hint": {
+          "en": "Starts a compatible parked U.S. Kia with the Homey climate setpoint for up to 10 minutes."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ],
+        "id": "remote_start"
+      },
+      {
+        "platforms": [
+          "local",
+          "cloud"
+        ],
+        "title": {
+          "en": "Stop remote start"
+        },
+        "hint": {
+          "en": "Cancels an active remote start session on a compatible U.S. Kia."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=car"
+          }
+        ],
+        "id": "remote_stop"
       },
       {
         "platforms": [
@@ -6216,6 +6256,33 @@
       "insights": false,
       "uiComponent": null
     },
+    "measure_active_dtc": {
+      "type": "number",
+      "title": {
+        "en": "Active diagnostic codes"
+      },
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "decimals": 0,
+      "uiComponent": "sensor",
+      "icon": "./assets/engine.svg"
+    },
+    "measure_next_service_mileage": {
+      "type": "number",
+      "title": {
+        "en": "Next service mileage"
+      },
+      "units": {
+        "en": "mi"
+      },
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "decimals": 0,
+      "uiComponent": "sensor",
+      "icon": "./assets/odometer.svg"
+    },
     "measure_odo": {
       "type": "number",
       "title": {
@@ -6356,6 +6423,30 @@
       "uiComponent": "button",
       "uiQuickAction": false,
       "icon": "./assets/last_refresh.svg"
+    },
+    "remote_start": {
+      "type": "boolean",
+      "title": {
+        "en": "Remote start"
+      },
+      "getable": true,
+      "setable": true,
+      "insights": false,
+      "uiComponent": "button",
+      "uiQuickAction": false,
+      "icon": "./assets/engine.svg"
+    },
+    "remote_stop": {
+      "type": "boolean",
+      "title": {
+        "en": "Stop remote start"
+      },
+      "getable": true,
+      "setable": true,
+      "insights": false,
+      "uiComponent": "button",
+      "uiQuickAction": false,
+      "icon": "./assets/engine.svg"
     },
     "valet_mode": {
       "type": "boolean",

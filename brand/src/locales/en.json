@@ -42,6 +42,7 @@
   "error_schedule_not_configured": "Schedule not set up yet — set its time in the {{APPNAME}} app first.",
   "error_no_schedule": "No departure schedule data yet — try again after the next status update.",
   "error_engine_on": "Control not possible; engine is on.",
+  "error_remote_start_unsupported": "Remote start and stop are available for U.S. Kia vehicles.",
   "error_not_ev": "Control not possible; not an EV.",
   "error_climate_control_off": "Climate control is not on.",
   "error_location_not_found": "Could not find that location.",

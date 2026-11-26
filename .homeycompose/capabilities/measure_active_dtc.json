@@ -1,0 +1,10 @@
+{
+  "type": "number",
+  "title": { "en": "Active diagnostic codes" },
+  "getable": true,
+  "setable": false,
+  "insights": false,
+  "decimals": 0,
+  "uiComponent": "sensor",
+  "icon": "./assets/engine.svg"
+}

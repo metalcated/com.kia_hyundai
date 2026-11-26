@@ -94,5 +94,8 @@
   },
   "2.7.1": {
     "en": "Fixed EU login failure."
+  },
+  "2.7.2": {
+    "en": "Added remote start and stop controls, service mileage, and active diagnostic code count for U.S. Kia vehicles."
   }
 }

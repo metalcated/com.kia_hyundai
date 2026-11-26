@@ -1,0 +1,10 @@
+{
+  "type": "boolean",
+  "title": { "en": "Remote start" },
+  "getable": true,
+  "setable": true,
+  "insights": false,
+  "uiComponent": "button",
+  "uiQuickAction": false,
+  "icon": "./assets/engine.svg"
+}

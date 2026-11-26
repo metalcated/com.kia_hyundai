@@ -195,10 +195,8 @@ class CarDevice extends Homey.Device {
       const lastStatus = this.getStoreValue('lastStatus');
       const seenCaps = this.getStoreValue('seenCaps');
       const evidence = (lastStatus || seenCaps) ? { ...lastStatus, ...seenCaps } : null;
-      const correctCaps = this.driver.filterSupportedCapabilities(
-        this.driver.capabilitiesMap[this.getSettings().engine],
-        evidence,
-      );
+      const { engine, region } = this.getSettings();
+      const correctCaps = this.driver.getVehicleCapabilities(engine, region, evidence);
       const capsChanged = await DeviceMigrator.migrateCapabilities(this, correctCaps);
       // A removed-and-re-added capability comes back with the manifest's
       // capability options, i.e. its control visible again — drop the marker
@@ -1040,6 +1038,8 @@ class CarDevice extends Homey.Device {
     if (sts.vehicleStatus) {
       map.measure_odo = this.normalizeDistance(sts?.odometer?.value, sts?.odometer?.unit);
       if (typeof map.measure_odo === 'number') map.measure_odo = Math.round(map.measure_odo * 10) / 10;
+      map.measure_next_service_mileage = sts.nextServiceMileage;
+      map.measure_active_dtc = sts.activeDiagnosticCodes;
       map.latitude = sts?.vehicleLocation?.coord?.lat;
       map.longitude = sts?.vehicleLocation?.coord?.lon;
       const speed = sts?.vehicleLocation?.speed?.value;
@@ -1487,6 +1487,19 @@ class CarDevice extends Homey.Device {
   // both via the flow card and the "climate control" device-tile toggle
   // (source: 'app') — see defrostOnOff() for the preheat/defrost variant
   // that turns them on.
+  async setRemoteStart(start, source) {
+    if (!this.driver.isKiaUSA(this.getSettings().region)) throw Error(this.homey.__('error_remote_start_unsupported'));
+    if (start && this.getCapabilityValue('engine')) throw Error(this.homey.__('error_engine_on'));
+    this.log(`Remote ${start ? 'start' : 'stop'} via ${source}`);
+    // Kia's remote stop cancels a remote start. Checking the engine state here
+    // would block the command precisely when a remote-started engine is running.
+    const args = start ? {
+      setTemp: this.toApiSetTemp(this.getCapabilityValue('target_temperature') || 22),
+      duration: 10,
+    } : undefined;
+    return this.enQueue({ command: start ? 'start' : 'stop', args });
+  }
+
   acOnOff(acOn, source, flowArgs = {}) {
     if (this.getCapabilityValue('engine')) throw Error(this.homey.__('error_engine_on'));
     let command;
@@ -1724,7 +1737,7 @@ class CarDevice extends Homey.Device {
   // register capability listeners
   startListeners() {
     // Outside the listenersSet latch below, and re-checked on every onInit():
-    // this is the only registration gated on hasCapability(), and
+    // This registration is gated on hasCapability(), and
     // departure_schedule.* can be added to a device *after* its first
     // onInit() — by onRepair() re-bucketing a car to 'Full EV ccuCCS2', or by
     // migrate() on an app update. restartDevice() re-enters onInit() on the
@@ -1736,6 +1749,17 @@ class CarDevice extends Homey.Device {
       this.registerCapabilityListener('departure_schedule.1', (enabled) => this.enableDepartureSchedule(1, enabled, 'app'));
       this.registerCapabilityListener('departure_schedule.2', (enabled) => this.enableDepartureSchedule(2, enabled, 'app'));
       this.departureListenersSet = true;
+    }
+    for (const [capability, start] of [['remote_start', true], ['remote_stop', false]]) {
+      if (!this.hasCapability(capability)) continue;
+      this.registerCapabilityListener(capability, async (pressed) => {
+        if (!pressed) return true;
+        try {
+          return await this.setRemoteStart(start, 'app');
+        } finally {
+          await this.setCapability(capability, false);
+        }
+      });
     }
     if (!this.listenersSet) {
       this.log(`${this.getName()} starting capability listeners`);

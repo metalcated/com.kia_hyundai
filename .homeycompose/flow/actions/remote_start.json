@@ -1,0 +1,12 @@
+{
+  "platforms": ["local", "cloud"],
+  "title": { "en": "Remote start" },
+  "hint": { "en": "Starts a compatible parked U.S. Kia with the Homey climate setpoint for up to 10 minutes." },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=car"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "number",
+  "title": { "en": "Next service mileage" },
+  "units": { "en": "mi" },
+  "getable": true,
+  "setable": false,
+  "insights": false,
+  "decimals": 0,
+  "uiComponent": "sensor",
+  "icon": "./assets/odometer.svg"
+}
