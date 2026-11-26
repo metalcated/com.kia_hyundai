@@ -309,7 +309,7 @@ module.exports = class MyDriver extends Homey.Driver {
       // getVehicles()).
       regDate: (vehicleConfig.regDate || '').split(' ')[0],
       brandIndicator: vehicleConfig.brandIndicator,
-      generation: vehicleConfig.generation,
+      generation: String(vehicleConfig.generation ?? ''),
       ccuCCS2ProtocolSupport: vehicleConfig.ccuCCS2ProtocolSupport,
       engine,
       lat: Math.round(this.homey.geolocation.getLatitude() * 100000000) / 100000000,
