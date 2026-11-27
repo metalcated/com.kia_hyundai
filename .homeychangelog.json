@@ -97,5 +97,8 @@
   },
   "2.7.2": {
     "en": "Added remote start and stop controls, service mileage, and active diagnostic code count for U.S. Kia vehicles."
+  },
+  "2.7.3": {
+    "en": "Added on-demand 360° View capture and photo display for compatible U.S. Kia vehicles."
   }
 }

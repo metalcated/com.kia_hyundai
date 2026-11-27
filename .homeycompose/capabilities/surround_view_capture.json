@@ -1,0 +1,10 @@
+{
+  "type": "boolean",
+  "title": { "en": "Take 360° photo" },
+  "getable": true,
+  "setable": true,
+  "insights": false,
+  "uiComponent": "button",
+  "uiQuickAction": false,
+  "icon": "./assets/location.svg"
+}

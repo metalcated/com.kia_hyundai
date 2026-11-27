@@ -140,7 +140,10 @@ module.exports = class MyDriver extends Homey.Driver {
     const capabilities = this.filterSupportedCapabilities(this.capabilitiesMap[engine], status);
     if (!capabilities || !this.isKiaUSA(region)) return capabilities;
     // Append so the migration leaves existing capability values and Flow links in place.
-    return [...capabilities, 'remote_start', 'remote_stop', 'measure_next_service_mileage', 'measure_active_dtc'];
+    return [
+      ...capabilities, 'remote_start', 'remote_stop', 'measure_next_service_mileage', 'measure_active_dtc',
+      'surround_view_capture', 'surround_view_refresh',
+    ];
   }
 
   // The "this car doesn't report it" test, shared with Device#recordSeenCaps()

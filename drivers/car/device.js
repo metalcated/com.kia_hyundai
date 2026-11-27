@@ -336,7 +336,7 @@ class CarDevice extends Homey.Device {
       if (this.queueRunning) return; // already draining, e.g. called again from enQueue while busy
       this.queueRunning = true;
       this.busy = true;
-      let needsFollowUpPoll = false;
+      let lastStatusCommand;
       let forceFollowUpPoll = false;
       try {
         let nextItem = this.deQueue();
@@ -351,7 +351,8 @@ class CarDevice extends Homey.Device {
             this.watchDogCounter -= 2;
             throw Error('Ignoring queued command; not logged in');
           }
-          this.lastCommand = item.command;
+          const checkVehicleStatus = !item.skipStatusPoll;
+          if (checkVehicleStatus) lastStatusCommand = item.command;
           const dispatch = () => (item.command === 'doPoll'
             ? this.doPoll(item.args)
             : this.runCommand(item.command, item.args));
@@ -379,8 +380,10 @@ class CarDevice extends Homey.Device {
             .then((result) => {
               succeeded = true;
               actionId = result;
-              this.watchDogCounter = 6;
-              if (!this.destroyed) this.setAvailable().catch(this.error);
+              if (checkVehicleStatus) {
+                this.watchDogCounter = 6;
+                if (!this.destroyed) this.setAvailable().catch(this.error);
+              }
               item.resolve(true);
             })
             .catch(async (error) => {
@@ -392,7 +395,7 @@ class CarDevice extends Homey.Device {
               // Duplicate request') — not a raw JSON blob — so check the type, not a
               // '"resCode":"4004"' substring that never actually appears in it.
               let retryWorked = false;
-              if (error instanceof exceptions.DeviceIDError || error instanceof exceptions.DuplicateRequestError) {
+              if (checkVehicleStatus && (error instanceof exceptions.DeviceIDError || error instanceof exceptions.DuplicateRequestError)) {
                 // [queue-timing] this is the actually interesting case: a
                 // real rate-limit/duplicate rejection, with exactly how much
                 // time had elapsed since the previous command.
@@ -423,16 +426,16 @@ class CarDevice extends Homey.Device {
                 item.resolve(true);
               } else {
                 this.error(`${item.command} failed`, msg);
-                this.watchDogCounter -= 1;
+                if (checkVehicleStatus) this.watchDogCounter -= 1;
                 item.reject(error);
               }
             });
           if (item.command === 'doPoll') {
             // A forced poll already refreshed after the commands before it.
             if (item.args?.forceOnce) forceFollowUpPoll = false;
-          } else if (!succeeded) {
+          } else if (checkVehicleStatus && !succeeded) {
             forceFollowUpPoll = true;
-          } else {
+          } else if (checkVehicleStatus) {
             let actionStatus;
             if (typeof actionId === 'string') {
               // eslint-disable-next-line no-await-in-loop
@@ -462,7 +465,6 @@ class CarDevice extends Homey.Device {
           if (this.destroyed || this.queueGeneration !== generation) return;
           nextItem = this.deQueue();
         }
-        needsFollowUpPoll = this.lastCommand !== 'doPoll';
       } catch (error) {
         this.error(error.message);
       } finally {
@@ -477,7 +479,7 @@ class CarDevice extends Homey.Device {
       // a fresh runQueue() when !queueRunning, which wasn't true yet there.
       // A stranded poll would then sit until some unrelated later command
       // triggered the queue again, jumping the queue ahead of it (FIFO).
-      if (needsFollowUpPoll && this.queueGeneration === generation) {
+      if (lastStatusCommand && lastStatusCommand !== 'doPoll' && this.queueGeneration === generation) {
         this.enQueue({ command: 'doPoll', args: { forceOnce: forceFollowUpPoll, logPoll: false } }).catch(() => {});
       }
     };
@@ -490,6 +492,8 @@ class CarDevice extends Homey.Device {
     switch (command) {
       case 'start': return this.client.startClimate(vc, args);
       case 'stop': return this.client.stopClimate(vc);
+      case 'captureSurroundView': return this.captureSurroundView();
+      case 'refreshSurroundView': return this.refreshSurroundView();
       case 'lock': return this.client.lock(vc);
       case 'unlock': return this.client.unlock(vc);
       case 'startCharge': return this.client.startCharge(vc);
@@ -659,6 +663,8 @@ class CarDevice extends Homey.Device {
   // instead of erroring against a dead device.
   markDestroyed() {
     this.destroyed = true;
+    this.surroundViewImage?.unregister().catch((error) => this.error(error));
+    this.surroundViewImage = null;
     this.cancelRestart();
     this.homey.clearTimeout(this.homeParkTimeout);
     this.homey.clearTimeout(this.staleRepollTimeout);
@@ -1500,6 +1506,44 @@ class CarDevice extends Homey.Device {
     return this.enQueue({ command: start ? 'start' : 'stop', args });
   }
 
+  async queueSurroundView(capture) {
+    if (!this.driver.isKiaUSA(this.getSettings().region)) throw Error(this.homey.__('error_surround_view_unsupported'));
+    if (!this.vehicleConfig || this.restarting || this.destroyed) throw Error(this.homey.__('device_restarting'));
+    return this.enQueue({
+      command: capture ? 'captureSurroundView' : 'refreshSurroundView',
+      skipStatusPoll: true,
+    });
+  }
+
+  async captureSurroundView() {
+    const vehicle = this.vehicleConfig;
+    const client = this.client;
+    if (!await client.supportsSurroundView(vehicle)) throw Error(this.homey.__('error_surround_view_unsupported'));
+    if (this.destroyed || this.restarting || this.vehicleConfig !== vehicle) return;
+    await client.requestSurroundViewCapture(vehicle);
+  }
+
+  async refreshSurroundView() {
+    const vehicle = this.vehicleConfig;
+    const photo = await this.client.getLatestSurroundViewPhoto(vehicle);
+    if (this.destroyed || this.restarting || this.vehicleConfig !== vehicle) return;
+    if (this.surroundViewImage) {
+      this.surroundViewImage.setStream((stream) => { stream.end(photo); });
+      await this.surroundViewImage.update();
+      return;
+    }
+
+    const image = await this.homey.images.createImage();
+    try {
+      if (this.destroyed || this.restarting || this.vehicleConfig !== vehicle) return;
+      image.setStream((stream) => { stream.end(photo); });
+      await this.setCameraImage('surround_view', this.homey.__('surround_view_latest_photo'), image);
+      if (!this.destroyed) this.surroundViewImage = image;
+    } finally {
+      if (this.surroundViewImage !== image) await image.unregister().catch((error) => this.error(error));
+    }
+  }
+
   acOnOff(acOn, source, flowArgs = {}) {
     if (this.getCapabilityValue('engine')) throw Error(this.homey.__('error_engine_on'));
     let command;
@@ -1750,12 +1794,18 @@ class CarDevice extends Homey.Device {
       this.registerCapabilityListener('departure_schedule.2', (enabled) => this.enableDepartureSchedule(2, enabled, 'app'));
       this.departureListenersSet = true;
     }
-    for (const [capability, start] of [['remote_start', true], ['remote_stop', false]]) {
+    const commandButtons = {
+      remote_start: () => this.setRemoteStart(true, 'app'),
+      remote_stop: () => this.setRemoteStart(false, 'app'),
+      surround_view_capture: () => this.queueSurroundView(true),
+      surround_view_refresh: () => this.queueSurroundView(false),
+    };
+    for (const [capability, run] of Object.entries(commandButtons)) {
       if (!this.hasCapability(capability)) continue;
       this.registerCapabilityListener(capability, async (pressed) => {
         if (!pressed) return true;
         try {
-          return await this.setRemoteStart(start, 'app');
+          return await run();
         } finally {
           await this.setCapability(capability, false);
         }

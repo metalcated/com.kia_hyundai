@@ -43,6 +43,8 @@
   "error_no_schedule": "No departure schedule data yet — try again after the next status update.",
   "error_engine_on": "Control not possible; engine is on.",
   "error_remote_start_unsupported": "Remote start and stop are available for U.S. Kia vehicles.",
+  "error_surround_view_unsupported": "This vehicle’s Kia Connect account did not confirm U.S. 360° View support.",
+  "surround_view_latest_photo": "Latest 360° photo",
   "error_not_ev": "Control not possible; not an EV.",
   "error_climate_control_off": "Climate control is not on.",
   "error_location_not_found": "Could not find that location.",

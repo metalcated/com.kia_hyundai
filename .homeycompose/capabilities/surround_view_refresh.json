@@ -1,0 +1,10 @@
+{
+  "type": "boolean",
+  "title": { "en": "Refresh 360° photo" },
+  "getable": true,
+  "setable": true,
+  "insights": false,
+  "uiComponent": "button",
+  "uiQuickAction": false,
+  "icon": "./assets/last_refresh.svg"
+}
