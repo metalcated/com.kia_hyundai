@@ -100,5 +100,8 @@
   },
   "2.7.3": {
     "en": "Added on-demand 360° View capture and photo display for compatible U.S. Kia vehicles."
+  },
+  "2.8.0": {
+    "en": "Fixed commands and status for many regions and models. Fixed charging and plug state. Ignore stale location and invalid values."
   }
 }
